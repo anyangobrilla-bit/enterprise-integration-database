@@ -39,7 +39,6 @@ The full write-up is in [REPORT.md](REPORT.md), including a table mapping every 
 | `REPORT.md` | Report summarizing the integration process |
 | `erd.png`, `erd.dot` | Entity-relationship diagram and its Graphviz source |
 | `central.db` | The integrated database produced by `integrate.py` |
-| `archive/postgresql_first_draft.sql` | Earlier PostgreSQL draft, kept for reference |
 
 ## How to run
 
