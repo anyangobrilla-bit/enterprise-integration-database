@@ -49,23 +49,69 @@ GROUP BY c.customer_id, customer_name, c.email
 HAVING SUM(o.quantity * o.unit_price) > 30000
 ORDER BY total_value_kes DESC;
 
--- name: R1 Report: orders and revenue per product
+-- name: Q5 Individual orders worth more than KES 30,000
+-- (the instruction can be read per order as well as per customer total, so both are shown)
+SELECT o.order_id,
+       o.order_date,
+       c.first_name || ' ' || c.last_name AS customer_name,
+       p.product_name,
+       o.quantity,
+       o.quantity * o.unit_price AS order_value_kes
+FROM orders o
+JOIN customers c ON c.customer_id = o.customer_id
+JOIN products  p ON p.product_id  = o.product_id
+WHERE o.quantity * o.unit_price > 30000
+ORDER BY order_value_kes DESC;
+
+-- name: R1 Report: orders and revenue per product, with customer information
+WITH product_customer AS (
+    SELECT o.product_id,
+           o.customer_id,
+           SUM(o.quantity * o.unit_price) AS spend
+    FROM orders o
+    GROUP BY o.product_id, o.customer_id
+),
+top_buyer AS (
+    SELECT pc.product_id,
+           c.first_name || ' ' || c.last_name AS top_customer,
+           c.city                             AS top_customer_city,
+           ROW_NUMBER() OVER (PARTITION BY pc.product_id ORDER BY pc.spend DESC, c.customer_id) AS rn
+    FROM product_customer pc
+    JOIN customers c ON c.customer_id = pc.customer_id
+)
 SELECT p.product_id,
        p.product_name,
        p.unit_price                                  AS current_price,
        p.stock_quantity,
-       COUNT(o.order_id)                             AS orders,
+       COUNT(o.order_id)                             AS total_orders,
        COALESCE(SUM(o.quantity), 0)                  AS units_sold,
        COUNT(DISTINCT o.customer_id)                 AS distinct_customers,
+       (SELECT GROUP_CONCAT(name, ', ') FROM (
+            SELECT DISTINCT c2.first_name || ' ' || c2.last_name AS name
+            FROM orders o2 JOIN customers c2 ON c2.customer_id = o2.customer_id
+            WHERE o2.product_id = p.product_id ORDER BY name)) AS customers,
+       tb.top_customer,
+       tb.top_customer_city,
        COALESCE(SUM(o.quantity * o.unit_price), 0)   AS revenue_kes,
        ROUND(100.0 * COALESCE(SUM(o.quantity * o.unit_price), 0)
              / (SELECT SUM(quantity * unit_price) FROM orders), 1) AS revenue_share_pct
 FROM products p
-LEFT JOIN orders o ON o.product_id = p.product_id
-GROUP BY p.product_id, p.product_name, p.unit_price, p.stock_quantity
+LEFT JOIN orders o     ON o.product_id = p.product_id
+LEFT JOIN top_buyer tb ON tb.product_id = p.product_id AND tb.rn = 1
+GROUP BY p.product_id, p.product_name, p.unit_price, p.stock_quantity, tb.top_customer, tb.top_customer_city
 ORDER BY revenue_kes DESC;
 
--- name: R2 Report totals
+-- name: R2 Report: revenue by customer city
+SELECT c.city,
+       COUNT(DISTINCT c.customer_id)  AS customers,
+       COUNT(o.order_id)              AS total_orders,
+       SUM(o.quantity * o.unit_price) AS revenue_kes
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.city
+ORDER BY revenue_kes DESC;
+
+-- name: R3 Report totals
 SELECT COUNT(DISTINCT customer_id)  AS customers_with_orders,
        COUNT(*)                     AS orders,
        SUM(quantity)                AS units_sold,

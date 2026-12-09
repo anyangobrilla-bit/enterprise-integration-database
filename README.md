@@ -18,6 +18,9 @@ rejected during integration is written to an audit table.
 | Orders (CSV) | 20 | 15 | 5 rejected: unknown customer or product, impossible date, zero quantity |
 
 Total revenue from valid orders: KES 200,148. Foreign-key violations after load: 0.
+Integrity and management tests: 16 of 16 passed.
+
+The full write-up is in [REPORT.md](REPORT.md), including a table mapping every requirement in the brief to where it is met.
 
 ## Repository layout
 
@@ -31,6 +34,9 @@ Total revenue from valid orders: KES 200,148. Foreign-key violations after load:
 | `queries.sql` | Required queries (Q1 to Q4), revenue report (R1, R2) and validation checks (V1, V2) |
 | `run_queries.py` | Runs every query in `queries.sql` and writes `results.md` |
 | `results.md` | Output of every query |
+| `test_integrity.py` | 16 tests proving the schema refuses bad data, plus data-management examples |
+| `integrity_results.md` | Output of the tests |
+| `REPORT.md` | Report summarizing the integration process |
 | `erd.png`, `erd.dot` | Entity-relationship diagram and its Graphviz source |
 | `central.db` | The integrated database produced by `integrate.py` |
 | `archive/postgresql_first_draft.sql` | Earlier PostgreSQL draft, kept for reference |
@@ -43,6 +49,7 @@ Needs Python 3.8 or later. No extra packages: `sqlite3` is in the standard libra
 python3 sources/build_legacy_crm.py   # create the source CRM database
 python3 integrate.py                  # build central.db
 python3 run_queries.py                # run every query, write results.md
+python3 test_integrity.py             # run integrity and management tests
 ```
 
 To redraw the diagram: `dot -Tpng -Gdpi=150 erd.dot -o erd.png` (needs Graphviz).
@@ -58,7 +65,9 @@ To redraw the diagram: `dot -Tpng -Gdpi=150 erd.dot -o erd.png` (needs Graphviz)
 | Q2 | Total value of orders per customer |
 | Q3 | Products priced between KES 1,000 and KES 10,000 |
 | Q4 | Customers whose orders total more than KES 30,000 |
-| R1 | Orders, units sold and revenue per product |
-| R2 | Overall totals |
+| Q5 | Individual orders worth more than KES 30,000 |
+| R1 | Orders, units, revenue, buyers and top customer per product |
+| R2 | Revenue by customer city |
+| R3 | Overall totals |
 | V1 | Every record fixed, flagged or rejected during integration |
 | V2 | Orphan check: orders without a valid customer or product (expected: none) |
