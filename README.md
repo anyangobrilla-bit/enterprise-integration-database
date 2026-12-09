@@ -1,9 +1,64 @@
 # Enterprise Integration Database
 
-This repository contains the SQL scripts and database schema for the Enterprise Integration Database project.
+Practical mini-project: integrating multiple data sources into a centralized database.
 
-## Project Structure
-* `Enterprise Intergration Database.sql` - Main SQL database definition and queries.
+Customer data from a relational CRM and product data from a CSV file (standing in for an
+external API) are cleaned, validated and loaded into one SQLite database, linked through an
+orders table, and queried for business reports. Every record that is fixed, flagged or
+rejected during integration is written to an audit table.
 
-## Description
-This project implements the database setup and queries required for modern enterprise system integration.
+![Entity-relationship diagram](erd.png)
+
+## Results at a glance
+
+| Source | Rows in | Loaded | Notes |
+| --- | --- | --- | --- |
+| Customers (legacy CRM) | 10 | 8 | 1 duplicate and 1 nameless row rejected; 2 bad emails removed |
+| Products (CSV) | 11 | 8 | 2 rows with no valid price rejected; 1 duplicate merged |
+| Orders (CSV) | 20 | 15 | 5 rejected: unknown customer or product, impossible date, zero quantity |
+
+Total revenue from valid orders: KES 200,148. Foreign-key violations after load: 0.
+
+## Repository layout
+
+| Path | What it is |
+| --- | --- |
+| `sources/build_legacy_crm.py` | Creates `legacy_crm.db`, the source Customer Data System (deliberately messy) |
+| `sources/products.csv` | Product Data System export (deliberately messy) |
+| `sources/orders.csv` | Customer orders that reference CRM customer numbers and product codes |
+| `schema.sql` | Target schema: `customers`, `products`, `orders`, `integration_log`, view `v_order_details` |
+| `integrate.py` | ETL script: extract, clean, validate, load and log, in one transaction |
+| `queries.sql` | Required queries (Q1 to Q4), revenue report (R1, R2) and validation checks (V1, V2) |
+| `run_queries.py` | Runs every query in `queries.sql` and writes `results.md` |
+| `results.md` | Output of every query |
+| `erd.png`, `erd.dot` | Entity-relationship diagram and its Graphviz source |
+| `central.db` | The integrated database produced by `integrate.py` |
+| `archive/postgresql_first_draft.sql` | Earlier PostgreSQL draft, kept for reference |
+
+## How to run
+
+Needs Python 3.8 or later. No extra packages: `sqlite3` is in the standard library.
+
+```
+python3 sources/build_legacy_crm.py   # create the source CRM database
+python3 integrate.py                  # build central.db
+python3 run_queries.py                # run every query, write results.md
+```
+
+To redraw the diagram: `dot -Tpng -Gdpi=150 erd.dot -o erd.png` (needs Graphviz).
+
+`central.db` can also be opened in DB Browser for SQLite or the `sqlite3` shell to run
+`queries.sql` by hand.
+
+## Queries included
+
+| ID | Question |
+| --- | --- |
+| Q1 | Customer details with the products they ordered |
+| Q2 | Total value of orders per customer |
+| Q3 | Products priced between KES 1,000 and KES 10,000 |
+| Q4 | Customers whose orders total more than KES 30,000 |
+| R1 | Orders, units sold and revenue per product |
+| R2 | Overall totals |
+| V1 | Every record fixed, flagged or rejected during integration |
+| V2 | Orphan check: orders without a valid customer or product (expected: none) |
