@@ -14,11 +14,11 @@ The two sources are deliberately imperfect, because real integration work is mos
 | Product Data System | `products.csv` (stands in for an external API export) | 11 products | Price written as "KES 3,200", missing price, non-numeric price, negative stock, duplicate product code, untrimmed name |
 | Orders | `orders.csv` | 20 orders | Unknown customer, unknown product, impossible date, DD/MM/YYYY date, zero quantity |
 
-The target is SQLite because it needs no server and the whole database is one file, which makes the project easy to hand in and rerun. The SQL is standard and moves to PostgreSQL or MySQL with small type changes. Prices are in Kenyan shillings (KES).
+The target is SQLite because it needs no server and the whole database is one file, which makes the project easy to share and rerun. The SQL is standard and moves to PostgreSQL or MySQL with small type changes. Prices are in Kenyan shillings (KES).
 
 ### Requirements coverage
 
-| Requirement in the brief | Where it is met |
+| Requirement | Where it is met |
 | --- | --- |
 | Integrate customer data from a relational database | `integrate.py` reads the `crm_customers` table from the separate `legacy_crm.db` database (Section 3, step 2) |
 | Integrate product data from an external API or CSV | `integrate.py` reads `products.csv`; the API variant is described in Section 3 |
@@ -30,10 +30,10 @@ The target is SQLite because it needs no server and the whole database is one fi
 | Customers with orders exceeding an amount | Query Q4 (customer totals) and Q5 (single orders) |
 | Ensure consistency and integrity; handle missing or incorrect data | Validation and audit log (Section 4); constraints in `schema.sql`; 16 integrity and management tests in `test_integrity.py`, all passing |
 | Report combining customer and product information: total orders and revenue per product | Reports R1 and R2 (Section 6) |
-| Deliverable: schema design (ERD) | Figure 1, `erd.png` |
-| Deliverable: working implementation | `integrate.py`, `central.db`, this repository |
-| Deliverable: SQL queries | `queries.sql`, output in `results.md` |
-| Deliverable: report on the integration process | This document |
+| Schema design (ERD) | Figure 1, `erd.png` |
+| Working implementation | `integrate.py`, `central.db`, this repository |
+| SQL queries | `queries.sql`, output in `results.md` |
+| Report on the integration process | This document |
 
 ## 2. Database design
 
@@ -55,7 +55,7 @@ Four design decisions shaped the schema:
 3. Rules in the database, not only in the script. NOT NULL, UNIQUE, CHECK and FOREIGN KEY constraints mean that even a bad manual insert is refused. The ETL script and the database each guard the data independently.
 4. Indexes on the join and filter columns (`orders.customer_id`, `orders.product_id`, `products.unit_price`) keep the queries fast as the data grows.
 
-The assignment specifies one product per order, so orders holds `product_id` and `quantity` directly. A production system would split this into `orders` and `order_items` so one order can hold several products.
+Each order in the source data covers one product, so orders holds `product_id` and `quantity` directly. A production system would split this into `orders` and `order_items` so one order can hold several products.
 
 Figure 1 shows the entity-relationship diagram, including where each table's data comes from.
 
@@ -230,7 +230,7 @@ ORDER BY total_value_kes DESC;
 
 ### Q5. Individual orders worth more than KES 30,000
 
-The brief's "customers with orders exceeding a certain amount" can mean a customer's total (Q4) or a single order, so both are included.
+The question "customers with orders exceeding a certain amount" can mean a customer's total (Q4) or a single order, so both are included.
 
 ```sql
 SELECT o.order_id, o.order_date,

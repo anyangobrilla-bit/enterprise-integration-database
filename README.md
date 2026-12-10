@@ -20,7 +20,7 @@ rejected during integration is written to an audit table.
 Total revenue from valid orders: KES 200,148. Foreign-key violations after load: 0.
 Integrity and management tests: 16 of 16 passed.
 
-The full write-up is in [REPORT.md](REPORT.md), including a table mapping every requirement in the brief to where it is met.
+The full write-up is in [REPORT.md](REPORT.md), including a table showing where each project requirement is met.
 
 ## Repository layout
 
